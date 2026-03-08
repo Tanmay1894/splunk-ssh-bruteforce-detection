@@ -1,0 +1,50 @@
+{
+  "title": "SSH Attack Monitoring Dashboard",
+  "description": "Detection of SSH brute force, username guessing and recon activity",
+  "splunk_version": "10.2.0",
+  "host": "urstest",
+  "log_source": "/var/log/auth.log",
+  "index": "main",
+  "lab_results": {
+    "total_events": 442,
+    "attacker_ip": "192.168.50.20",
+    "top_targeted_user": "student",
+    "attack_types": ["Brute Force", "Username Guessing", "Recon Scan"]
+  },
+  "instructions": "To import: Dashboards → Create New Dashboard → Classic Dashboard → Edit Source → paste the dashboard_xml value → Save.",
+  "dashboard_xml": "<form version=\"1.1\" theme=\"dark\">\n  <label>SSH Attack Monitoring Dashboard</label>\n  <description>Detection of SSH brute force, username guessing and recon activity</description>\n  <fieldset submitButton=\"false\" autoRun=\"true\">\n    <input type=\"time\" token=\"time_range\">\n      <label>Time Range</label>\n      <default>\n        <earliest>-24h@h</earliest>\n        <latest>now</latest>\n      </default>\n    </input>\n  </fieldset>\n\n  <!-- ROW 1: Overview -->\n  <row>\n    <panel>\n      <title>Total SSH Attack Events</title>\n      <single>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\"\n(\"Failed password\" OR \"Invalid user\" OR \"Connection closed\")\n| stats count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"drilldown\">none</option>\n        <option name=\"height\">146</option>\n        <option name=\"rangeColors\">[\"0x53a051\",\"0x0877a6\",\"0xf8be34\",\"0xf1813f\",\"0xdc4e41\"]</option>\n        <option name=\"refresh.display\">progressbar</option>\n        <option name=\"useColors\">1</option>\n      </single>\n    </panel>\n    <panel>\n      <title>SSH Attack Type Distribution</title>\n      <chart>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\"\n(\"Failed password\" OR \"Invalid user\" OR \"Connection closed\" OR \"Did not receive identification string\")\n| eval attack_type=case(\nsearchmatch(\"Failed password\"),\"Brute Force\",\nsearchmatch(\"Invalid user\"),\"Username Guessing\",\nsearchmatch(\"Connection closed\") OR searchmatch(\"Did not receive identification string\"),\"Recon Scan\"\n)\n| stats count by attack_type</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"charting.chart\">pie</option>\n        <option name=\"charting.drilldown\">none</option>\n        <option name=\"height\">240</option>\n        <option name=\"refresh.display\">progressbar</option>\n      </chart>\n    </panel>\n  </row>\n\n  <!-- ROW 2: Timeline -->\n  <row>\n    <panel>\n      <title>Attack Timeline Analysis</title>\n      <chart>\n        <title>Brute Force Attempts Over Time</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\" \"Failed password\"\n| timechart count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"charting.axisTitleX.text\">Time</option>\n        <option name=\"charting.axisTitleY.text\">Attempts</option>\n        <option name=\"charting.chart\">line</option>\n        <option name=\"charting.drilldown\">none</option>\n        <option name=\"refresh.display\">progressbar</option>\n      </chart>\n    </panel>\n  </row>\n\n  <!-- ROW 3: Threat Source + Account Targeting -->\n  <row>\n    <panel>\n      <title>Threat Source Identification</title>\n      <chart>\n        <title>Top Attacking IP Addresses</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\"\n(\"Failed password\" OR \"Invalid user\")\n| rex \"from (?&lt;src_ip&gt;\\d+\\.\\d+\\.\\d+\\.\\d+)\"\n| stats count by src_ip\n| sort -count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"charting.chart\">bar</option>\n        <option name=\"charting.chart.showDataLabels\">minmax</option>\n        <option name=\"charting.drilldown\">none</option>\n        <option name=\"charting.layout.splitSeries\">0</option>\n        <option name=\"refresh.display\">progressbar</option>\n      </chart>\n    </panel>\n    <panel>\n      <title>Account Targeting Analysis</title>\n      <chart>\n        <title>Most Targeted Usernames</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\" \"Failed password\"\n| rex \"for (invalid user )?(?&lt;username&gt;\\w+)\"\n| stats count by username\n| sort -count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"charting.chart\">pie</option>\n        <option name=\"charting.drilldown\">none</option>\n        <option name=\"refresh.display\">progressbar</option>\n      </chart>\n    </panel>\n  </row>\n\n  <!-- ROW 4: Username Enumeration -->\n  <row>\n    <panel>\n      <title>Username Enumeration Detection</title>\n      <table>\n        <title>Guessing Attempts</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\" \"Invalid user\"\n| rex \"Invalid user (?&lt;username&gt;\\w+)\"\n| stats count by username\n| sort -count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"drilldown\">none</option>\n        <option name=\"refresh.display\">progressbar</option>\n        <format type=\"color\" field=\"username\">\n          <colorPalette type=\"list\">[#118832,#1182F3,#CBA700,#D94E17,#55C169,#D41F1F]</colorPalette>\n          <scale type=\"threshold\">0,30,70,100,200</scale>\n        </format>\n      </table>\n    </panel>\n  </row>\n\n  <!-- ROW 5: Recon Detection -->\n  <row>\n    <panel>\n      <title>Reconnaissance Detection</title>\n      <chart>\n        <title>SSH Reconnaissance Activity</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\"\n(\"Connection closed\" OR \"Did not receive identification string\")\n| rex field=_raw \"(?&lt;src_ip&gt;\\d+\\.\\d+\\.\\d+\\.\\d+)\"\n| stats count by src_ip\n| sort -count</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"charting.chart\">bar</option>\n        <option name=\"charting.drilldown\">none</option>\n        <option name=\"refresh.display\">progressbar</option>\n      </chart>\n    </panel>\n  </row>\n\n  <!-- ROW 6: Raw Event Logs -->\n  <row>\n    <panel>\n      <title>Security Event Logs</title>\n      <event>\n        <title>Recent SSH Attack Events</title>\n        <search>\n          <query>index=main source=\"/var/log/auth.log\"\n(\"Failed password\" OR \"Invalid user\" OR \"Connection closed\")\n| table _time host source</query>\n          <earliest>$time_range.earliest$</earliest>\n          <latest>$time_range.latest$</latest>\n        </search>\n        <option name=\"list.drilldown\">none</option>\n      </event>\n    </panel>\n  </row>\n</form>",
+
+  "panels": [
+    {
+      "row": 1, "title": "Total SSH Attack Events", "type": "single",
+      "result": "442"
+    },
+    {
+      "row": 1, "title": "SSH Attack Type Distribution", "type": "pie chart",
+      "categories": ["Brute Force", "Username Guessing", "Recon Scan"]
+    },
+    {
+      "row": 2, "title": "Brute Force Attempts Over Time", "type": "line chart",
+      "note": "Spike visible around 04:47 AM on Mar 8 2026"
+    },
+    {
+      "row": 3, "title": "Top Attacking IP Addresses", "type": "bar chart",
+      "top_ip": "192.168.50.20", "count": 404
+    },
+    {
+      "row": 3, "title": "Most Targeted Usernames", "type": "pie chart",
+      "top_user": "student"
+    },
+    {
+      "row": 4, "title": "Username Enumeration Detection", "type": "table",
+      "sample_users": ["adm","admin","administrator","ansible","azureuser","ec2","ftp","guest","info","mysql"]
+    },
+    {
+      "row": 5, "title": "Reconnaissance Detection", "type": "bar chart",
+      "top_ip": "192.168.50.20"
+    },
+    {
+      "row": 6, "title": "Recent SSH Attack Events", "type": "event viewer"
+    }
+  ]
+}

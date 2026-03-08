@@ -1,0 +1,87 @@
+# Sample /var/log/auth.log — urstest (Ubuntu SSH Target)
+# Attacker IP: 192.168.50.20 (Kali Linux)
+# Target IP:   192.168.50.10
+# Date:        March 8, 2026
+# Total Events: 442
+# This is a representative sample of actual lab-generated auth.log entries.
+
+# --- SSH Service Start ---
+Mar  8 00:00:01 urstest sshd[710]: Server listening on 0.0.0.0 port 22.
+Mar  8 00:00:01 urstest sshd[710]: Server listening on :: port 22.
+
+# --- Phase 1: Reconnaisance — Nmap Scan (192.168.50.20) ---
+Mar  8 04:47:50 urstest sshd[19321]: Received disconnect from 192.168.50.20 port 43462:11: Bye Bye [preauth]
+Mar  8 04:47:50 urstest sshd[19321]: Disconnected from authenticating user root 192.168.50.20 port 43462 [preauth]
+Mar  8 04:47:51 urstest sshd[710]: error: beginning MaxStartups throttling
+Mar  8 04:47:51 urstest sshd[710]: drop connection #10 from [192.168.50.20]:43576 on [192.168.50.10]:22 past MaxStartups
+Mar  8 04:53:54 urstest sshd[19990]: Connection closed by 192.168.50.20 port 48614
+Mar  8 04:53:54 urstest sshd[19990]: error: kex_exchange_identification: Connection closed by remote host
+
+# --- Phase 2: Username Enumeration — Hydra Username List (192.168.50.20) ---
+Mar  8 04:47:51 urstest sshd[19323]: Invalid user admin from 192.168.50.20 port 43486
+Mar  8 04:47:51 urstest sshd[19324]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19324]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19330]: Invalid user administrator from 192.168.50.20 port 43548
+Mar  8 04:47:51 urstest sshd[19329]: Invalid user user from 192.168.50.20 port 43546
+Mar  8 04:47:51 urstest sshd[19327]: Invalid user ansible from 192.168.50.20 port 43518
+Mar  8 04:47:51 urstest sshd[19326]: Invalid user adm from 192.168.50.20 port 43508
+Mar  8 04:47:51 urstest sshd[19328]: Invalid user mysql from 192.168.50.20 port 43530
+Mar  8 04:47:51 urstest sshd[19325]: Invalid user guest from 192.168.50.20 port 43494
+Mar  8 04:47:51 urstest sshd[19324]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19330]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19330]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19326]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19326]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19338]: Invalid user test from 192.168.50.20 port 43590
+Mar  8 04:47:51 urstest sshd[19329]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19329]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19327]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19327]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19334]: Invalid user ftp from 192.168.50.20 port 43574
+Mar  8 04:47:51 urstest sshd[19337]: Invalid user pi from 192.168.50.20 port 43584
+Mar  8 04:47:51 urstest sshd[19338]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19338]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19325]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19325]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19337]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19333]: Invalid user oracle from 192.168.50.20 port 43562
+Mar  8 04:47:51 urstest sshd[19337]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19328]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19328]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19339]: Invalid user info from 192.168.50.20 port 43606
+Mar  8 04:47:51 urstest sshd[19334]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19334]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19333]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19339]: pam_unix(sshd:auth): check pass; user unknown
+Mar  8 04:47:51 urstest sshd[19339]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19333]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20
+Mar  8 04:47:51 urstest sshd[19340]: Invalid user puppet from 192.168.50.20 port 43616
+Mar  8 04:47:51 urstest sshd[19340]: pam_unix(sshd:auth): check pass; user unknown
+
+# --- Additional Enumeration Usernames ---
+Mar  8 04:47:52 urstest sshd[19341]: Invalid user azureuser from 192.168.50.20 port 43620
+Mar  8 04:47:52 urstest sshd[19342]: Invalid user ec2-user from 192.168.50.20 port 43622
+Mar  8 04:47:52 urstest sshd[19343]: Invalid user ec2 from 192.168.50.20 port 43630
+
+# --- Phase 3: Brute Force on Student Account (192.168.50.20) ---
+Mar  8 04:47:53 urstest sshd[19350]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.50.20 user=student
+Mar  8 04:47:53 urstest sshd[19350]: Failed password for student from 192.168.50.20 port 43700 ssh2
+Mar  8 04:47:54 urstest sshd[19351]: Failed password for student from 192.168.50.20 port 43710 ssh2
+Mar  8 04:47:54 urstest sshd[19352]: Failed password for student from 192.168.50.20 port 43720 ssh2
+Mar  8 04:47:55 urstest sshd[19353]: Failed password for student from 192.168.50.20 port 43730 ssh2
+Mar  8 04:47:55 urstest sshd[19354]: Failed password for student from 192.168.50.20 port 43740 ssh2
+Mar  8 04:47:55 urstest sshd[19355]: Connection closed by invalid user user 192.168.50.20 port 43546 [preauth]
+Mar  8 04:47:55 urstest sshd[19356]: Connection closed by invalid user administrator 192.168.50.20 port 43548 [preauth]
+Mar  8 04:47:55 urstest sshd[19357]: Connection closed by invalid user azureuser 192.168.50.20 port 43634 [preauth]
+Mar  8 04:47:55 urstest sshd[19357]: Failed password for invalid user azureuser from 192.168.50.20 port 43634 ssh2
+Mar  8 04:47:55 urstest sshd[19358]: Connection closed by invalid user pi 192.168.50.20 port 43584 [preauth]
+Mar  8 04:47:56 urstest sshd[19359]: Connection closed by invalid user ec2-user 192.168.50.20 port 43658 [preauth]
+Mar  8 04:47:56 urstest sshd[19359]: Failed password for invalid user ec2-user from 192.168.50.20 port 43658 ssh2
+Mar  8 04:47:56 urstest sshd[19360]: Failed password for student from 192.168.50.20 port 43760 ssh2
+Mar  8 04:47:57 urstest sshd[19361]: Failed password for student from 192.168.50.20 port 43770 ssh2
+Mar  8 04:47:58 urstest sshd[19362]: Failed password for student from 192.168.50.20 port 43780 ssh2
+Mar  8 04:47:59 urstest sshd[19363]: Failed password for student from 192.168.50.20 port 43790 ssh2
+Mar  8 04:48:00 urstest sshd[19364]: Failed password for student from 192.168.50.20 port 43800 ssh2
+Mar  8 04:48:01 urstest sshd[19365]: Failed password for student from 192.168.50.20 port 43810 ssh2
+Mar  8 04:48:02 urstest sshd[19366]: Failed password for student from 192.168.50.20 port 43820 ssh2
+Mar  8 04:48:03 urstest sshd[19367]: Failed password for student from 192.168.50.20 port 43830 ssh2

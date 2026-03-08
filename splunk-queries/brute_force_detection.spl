@@ -1,0 +1,68 @@
+| =========================================================
+| Query: Brute Force Detection — Top Attacking IPs
+| Description: Identifies source IPs with the most failed
+|              password attempts. In this lab, 192.168.50.20
+|              generated 404 brute force events.
+| Host: urstest
+| Source: /var/log/auth.log
+| =========================================================
+
+index=main source="/var/log/auth.log" "Failed password"
+| rex field=_raw "(?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count by src_ip
+| sort -count
+
+
+| =========================================================
+| Query: Brute Force — Detailed Event Table
+| Description: Parses username, source IP, and port from
+|              every failed password event.
+| =========================================================
+
+index=main source="/var/log/auth.log" "Failed password"
+| rex field=_raw "Failed password for (?:invalid user )?(?<username>\S+) from (?<src_ip>\d+\.\d+\.\d+\.\d+) port (?<src_port>\d+)"
+| table _time, src_ip, src_port, username
+| sort -_time
+
+
+| =========================================================
+| Query: Brute Force — High Volume Alert (20+ attempts)
+| Description: Flags IPs exceeding 20 failed attempts.
+|              Assign severity based on volume.
+| =========================================================
+
+index=main source="/var/log/auth.log" "Failed password"
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count AS attempts by src_ip
+| where attempts >= 20
+| eval severity=case(
+    attempts >= 300, "CRITICAL",
+    attempts >= 100, "HIGH",
+    attempts >= 20,  "MEDIUM"
+  )
+| sort -attempts
+| table src_ip, attempts, severity
+
+
+| =========================================================
+| Query: Brute Force — Attempts Over Time
+| Description: Timechart used in the Attack Timeline
+|              Analysis dashboard panel.
+| =========================================================
+
+index=main source="/var/log/auth.log" "Failed password"
+| timechart count
+
+
+| =========================================================
+| Query: Brute Force — MaxStartups Throttling Detection
+| Description: Detects when SSH begins dropping connections
+|              due to high attack volume (as seen in lab
+|              at 04:47:51 from 192.168.50.20).
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("MaxStartups throttling" OR "drop connection")
+| rex field=_raw "from \[(?<src_ip>\d+\.\d+\.\d+\.\d+)\]"
+| table _time, src_ip, _raw
+| sort -_time

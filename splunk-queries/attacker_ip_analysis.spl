@@ -1,0 +1,110 @@
+| =========================================================
+| Query: Attacker IP Analysis — All Attack Types
+| Description: Ranks IPs by total events across all
+|              attack types. In this lab, 192.168.50.20
+|              was the sole attacker with 442 events.
+| Host: urstest
+| Source: /var/log/auth.log
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user")
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count by src_ip
+| sort -count
+
+
+| =========================================================
+| Query: Attacker IP — Full Breakdown Per IP
+| Description: Shows brute force, username guessing, and
+|              recon counts per attacker IP separately.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user" OR "Connection closed" OR "Did not receive identification string")
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count AS total,
+        count(eval(searchmatch("Failed password")))   AS brute_force,
+        count(eval(searchmatch("Invalid user")))      AS username_guessing,
+        count(eval(searchmatch("Connection closed") OR searchmatch("Did not receive identification string"))) AS recon
+        by src_ip
+| sort -total
+| rename src_ip AS "Attacker IP",
+         total AS "Total Events",
+         brute_force AS "Brute Force",
+         username_guessing AS "Username Guessing",
+         recon AS "Recon Scan"
+
+
+| =========================================================
+| Query: Attacker IP — Threat Score
+| Description: Calculates a weighted threat score for
+|              each IP. Brute force weighted highest (x3).
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user" OR "Connection closed" OR "Did not receive identification string")
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count(eval(searchmatch("Failed password"))) AS bf,
+        count(eval(searchmatch("Invalid user")))    AS ug,
+        count(eval(searchmatch("Connection closed") OR searchmatch("Did not receive identification string"))) AS rs
+        by src_ip
+| eval threat_score = (bf * 3) + (ug * 2) + (rs * 1)
+| eval threat_level=case(
+    threat_score >= 500, "CRITICAL",
+    threat_score >= 200, "HIGH",
+    threat_score >= 50,  "MEDIUM",
+    threat_score >= 1,   "LOW"
+  )
+| sort -threat_score
+| table src_ip, threat_score, threat_level, bf, ug, rs
+| rename src_ip AS "IP Address",
+         threat_score AS "Threat Score",
+         threat_level AS "Threat Level",
+         bf AS "Brute Force Events",
+         ug AS "Username Guessing Events",
+         rs AS "Recon Events"
+
+
+| =========================================================
+| Query: Attacker IP — Attack Rate (Automated Detection)
+| Description: Calculates attacks per minute to determine
+|              if the source is an automated tool (Hydra).
+|              High rate = automated tool confirmed.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user")
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count AS total,
+        earliest(_time) AS start,
+        latest(_time) AS end
+        by src_ip
+| eval duration_min = max((end - start) / 60, 1)
+| eval attacks_per_min = round(total / duration_min, 2)
+| eval tool=if(attacks_per_min > 10, "Automated Tool (e.g. Hydra)", "Likely Manual")
+| sort -attacks_per_min
+| table src_ip, total, attacks_per_min, tool
+| rename src_ip AS "Attacker IP",
+         total AS "Total Attacks",
+         attacks_per_min AS "Attacks/Min",
+         tool AS "Tool Assessment"
+
+
+| =========================================================
+| Query: Attacker IP — Deep Dive on 192.168.50.20
+| Description: Full chronological event timeline for the
+|              attacker IP used in this lab.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user" OR "Connection closed")
+| rex field=_raw "(?:Failed password for (?:invalid user )?|Invalid user )?(?<username>\S+)? from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| where src_ip="192.168.50.20"
+| eval event_type=case(
+    searchmatch("Failed password"), "Brute Force",
+    searchmatch("Invalid user"),    "Username Guessing",
+    searchmatch("Connection closed"), "Recon Scan"
+  )
+| table _time, event_type, username, _raw
+| sort _time

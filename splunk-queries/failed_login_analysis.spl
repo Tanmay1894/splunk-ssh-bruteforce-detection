@@ -1,0 +1,93 @@
+| =========================================================
+| Query: Failed Login Analysis — Username Breakdown
+| Description: Identifies which usernames were targeted.
+|              In this lab, "student" was the top target.
+|              Used in the Account Targeting Analysis panel.
+| Host: urstest
+| Source: /var/log/auth.log
+| =========================================================
+
+index=main source="/var/log/auth.log" "Failed password"
+| rex "for (invalid user )?(?<username>\w+)"
+| stats count by username
+| sort -count
+
+
+| =========================================================
+| Query: Failed Login — Valid vs Invalid Users
+| Description: Separates attacks on real accounts from
+|              username enumeration attempts.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user")
+| eval user_type=if(searchmatch("invalid user") OR searchmatch("Invalid user"),
+    "Non-Existent User (Enumeration)",
+    "Existing User (Brute Force)")
+| stats count by user_type
+
+
+| =========================================================
+| Query: Failed Login — PAM Authentication Failures
+| Description: Captures pam_unix authentication failure
+|              events which accompany every failed SSH login.
+|              These appear alongside Invalid user events.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+"pam_unix(sshd:auth): authentication failure"
+| rex field=_raw "rhost=(?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count by src_ip
+| sort -count
+
+
+| =========================================================
+| Query: Failed Login — All Events With Full Details
+| Description: Full parsed table of every failed event
+|              including timestamp, IP, port, and username.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user")
+| rex field=_raw "(?:Failed password for (?:invalid user )?|Invalid user )(?<username>\S+) from (?<src_ip>\d+\.\d+\.\d+\.\d+) port (?<src_port>\d+)"
+| eval event_type=case(
+    searchmatch("Invalid user"),    "Username Guessing",
+    searchmatch("Failed password"), "Brute Force"
+  )
+| table _time, src_ip, src_port, username, event_type
+| sort -_time
+
+
+| =========================================================
+| Query: Failed Login — Attempts by Hour
+| Description: Reveals when the attack campaign was most
+|              active during the day.
+| =========================================================
+
+index=main source="/var/log/auth.log"
+("Failed password" OR "Invalid user")
+| eval hour=strftime(_time, "%H:00")
+| stats count by hour
+| sort hour
+| rename hour AS "Hour (24h)", count AS "Failed Logins"
+
+
+| =========================================================
+| Query: Failed Login — Compromise Check
+| Description: Flags any IP that had failed logins AND
+|              a subsequent successful login (potential breach).
+| =========================================================
+
+index=main source="/var/log/auth.log"
+| rex field=_raw "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| eval result=case(
+    searchmatch("Failed password") OR searchmatch("Invalid user"), "FAILED",
+    searchmatch("Accepted password") OR searchmatch("Accepted publickey"),  "SUCCESS"
+  )
+| where isnotnull(result)
+| stats count(eval(result="FAILED")) AS failed,
+        count(eval(result="SUCCESS")) AS success
+        by src_ip
+| where failed > 0 AND success > 0
+| eval status="POTENTIAL COMPROMISE"
+| table src_ip, failed, success, status
